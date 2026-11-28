@@ -9,7 +9,17 @@ plugins {
 dependencies {
     implementation(compose.desktop.currentOs)
     implementation(libs.kotlinx.coroutines.swing)
-    implementation(projects.bili)
+    implementation(projects.bili) {
+        // QR Kit's desktop scanner does not use the image picker's JavaCV camera backend.
+        exclude(group = "org.bytedeco", module = "javacv-platform")
+        exclude(group = "org.bytedeco", module = "opencv-platform")
+        // Mediamp declares these test dependencies on its production runtime variant.
+        exclude(group = "org.jetbrains.compose.ui", module = "ui-test")
+        exclude(group = "org.jetbrains.compose.ui", module = "ui-test-junit4")
+        if (System.getProperty("os.name").startsWith("Windows")) {
+            exclude(group = "org.jetbrains.compose.desktop", module = "desktop-jvm-macos-arm64")
+        }
+    }
 }
 
 kotlin {
@@ -19,10 +29,15 @@ kotlin {
 compose.desktop {
     application {
         mainClass = "top.suzhelan.bili.MainKt"
+        // Desktop libraries can target Java 25 when built by the Gradle daemon.
+        javaHome = javaToolchains.launcherFor {
+            languageVersion.set(JavaLanguageVersion.of(25))
+        }.get().metadata.installationPath.asFile.absolutePath
 
         nativeDistributions {
 
             appResourcesRootDir.set(file("appResources"))
+            modules("jdk.unsupported") // VLCJ uses sun.misc.Unsafe for video frame buffers.
 
             targetFormats(TargetFormat.Dmg, TargetFormat.Exe, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "BiliCompose"
@@ -42,8 +57,9 @@ compose.desktop {
 
 
         buildTypes.release.proguard {
-            isEnabled.set(true)
-            version = "7.8.1"
+            // Keep the original bytecode while optional desktop dependencies prevent preverification.
+            isEnabled.set(false)
+            version = "7.10.0"
             optimize.set(true)
             obfuscate.set(false)
             this.configurationFiles.from(file("proguard-desktop.pro"))

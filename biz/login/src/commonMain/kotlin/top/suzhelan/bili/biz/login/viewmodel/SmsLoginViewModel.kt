@@ -41,8 +41,9 @@ class SmsLoginViewModel : ViewModel() {
         geeSeccode: String, // 极验 result +'|jordan'
     ) = viewModelScope.launch {
         //进行发送验证码
-        _sendSmsResult.value = apiCall {
-            smsLoginApi.sendSms(
+        _sendSmsResult.value = BiliResponse.Loading
+        val response = apiCall {
+            val result = smsLoginApi.sendSms(
                 cid,
                 tel,
                 recaptchaToken,
@@ -50,8 +51,10 @@ class SmsLoginViewModel : ViewModel() {
                 geeValidate,
                 geeSeccode
             )
+            if (result.code == 0) result else BiliResponse.Error(result.code, result.message)
         }
-        if (_sendSmsResult.value is BiliResponse.Success) {
+        _sendSmsResult.value = response
+        if (response is BiliResponse.Success) {
             //发送成功后，进行倒计时
             startCountdown()
         }

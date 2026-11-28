@@ -33,13 +33,13 @@ class QRCodeLoginViewModel : ViewModel() {
         currentSubscribingJob?.cancel()
         //  加载二维码
         _qrCode.value = BiliResponse.Loading
-        _qrCode.value = apiCall {
+        val response = apiCall {
             QRCodeLoginApi().getTvQRCode()
         }
+        _qrCode.value = response
         //  开始订阅结果
-        if (qrCode.value is BiliResponse.Success) {
-            currentSubscribingJob =
-                startSubscribingToResults((qrCode.value as BiliResponse.Success<TvQRCode>).data.authCode)
+        if (response is BiliResponse.Success) {
+            currentSubscribingJob = startSubscribingToResults(response.data.authCode)
         }
     }
 

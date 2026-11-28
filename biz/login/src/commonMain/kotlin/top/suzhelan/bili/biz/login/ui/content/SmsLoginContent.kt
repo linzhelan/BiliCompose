@@ -67,10 +67,8 @@ import bilicompose.biz.login.generated.resources.verify_error
 import bilicompose.biz.login.generated.resources.verify_success
 import org.jetbrains.compose.resources.stringResource
 import top.suzhelan.bili.api.BiliResponse
-import top.suzhelan.bili.biz.login.model.Captcha
 import top.suzhelan.bili.biz.login.model.Country
 import top.suzhelan.bili.biz.login.model.CountryList
-import top.suzhelan.bili.biz.login.model.SendSmsLoginCodeResult
 import top.suzhelan.bili.biz.login.model.VerifyResult
 import top.suzhelan.bili.biz.login.ui.dialog.BehavioralValidationDialog
 import top.suzhelan.bili.biz.login.viewmodel.GeeTestViewModel
@@ -132,6 +130,8 @@ fun SmsLoginContent(
     val countdown by smsLoginViewModel.sendCountdown.collectAsStateWithLifecycle()
     //发送验证码结果
     val sendSmsResult by smsLoginViewModel.sendSmsResult.collectAsStateWithLifecycle()
+    val captchaKey = (sendSmsResult as? BiliResponse.Success)?.data?.captchaKey
+        ?.takeIf { it.isNotBlank() }
 
     val verifyPhoneNumber by remember {
         derivedStateOf {
@@ -158,8 +158,8 @@ fun SmsLoginContent(
         2406 to stringResource(Res.string.error_code_2406)
     )
     LaunchedEffect(sendSmsResult) {
-        if (sendSmsResult is BiliResponse.Error) {
-            val response = sendSmsResult as BiliResponse.Error
+        val response = sendSmsResult
+        if (response is BiliResponse.Error) {
             if (response.code == 0) return@LaunchedEffect
             showToast(
                 "code:${response.code} " + (sendSmsErrorMessages[response.code] ?: response.msg)
@@ -167,8 +167,8 @@ fun SmsLoginContent(
         }
     }
     LaunchedEffect(geetest) {
-        if (geetest is BiliResponse.Error) {
-            val response = geetest as BiliResponse.Error
+        val response = geetest
+        if (response is BiliResponse.Error) {
             if (response.code == 0) return@LaunchedEffect
             showVerificationDialog = false
             showToast(
@@ -178,15 +178,16 @@ fun SmsLoginContent(
     }
     //订阅人机验证结果
     LaunchedEffect(geetestVerificationResult) {
-        if (geetestVerificationResult.eventType == "await") return@LaunchedEffect
-        when (geetestVerificationResult.eventType) {
+        val verification = geetestVerificationResult
+        when (verification.eventType) {
             "success" -> {
-                val geetestResult = geetestVerificationResult.data!!
+                val geetestResult = verification.data ?: return@LaunchedEffect
+                val captcha = (geetest as? BiliResponse.Success)?.data ?: return@LaunchedEffect
                 showVerificationDialog = false
                 smsLoginViewModel.sendSms(
                     areaCode.countryId,
                     inputPhoneNumber,
-                    (geetest as BiliResponse.Success<Captcha>).data.token,
+                    captcha.token,
                     geetestResult.geetestChallenge,
                     geetestResult.geetestValidate,
                     geetestResult.geetestSeccode
@@ -311,14 +312,18 @@ fun SmsLoginContent(
         )
         Spacer(modifier = Modifier.height(30.dp))
         //登录按钮
-        OutlinedButton(onClick = {
-            smsLoginViewModel.login(
-                areaCode.countryId,
-                inputPhoneNumber,
-                inputVerificationCode,
-                (sendSmsResult as BiliResponse.Success<SendSmsLoginCodeResult>).data.captchaKey
-            )
-        }) {
+        OutlinedButton(
+            enabled = captchaKey != null && verifyPhoneNumber && inputVerificationCode.isNotBlank(),
+            onClick = {
+                val key = captchaKey ?: return@OutlinedButton
+                smsLoginViewModel.login(
+                    areaCode.countryId,
+                    inputPhoneNumber,
+                    inputVerificationCode,
+                    key
+                )
+            }
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.Login,

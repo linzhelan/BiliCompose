@@ -136,6 +136,36 @@
 -dontwarn com.ctc.wstx.**
 -dontwarn com.lmax.disruptor.**
 -dontwarn com.sun.jna.internal.**
+
+# Optional CEF remote-process and platform integrations.
+-dontwarn org.apache.thrift.**
+-dontwarn com.jetbrains.cef.remote.thrift_codegen.**
+-dontwarn org.eclipse.swt.**
+-dontwarn com.jogamp.newt.swt.NewtCanvasSWT
+-dontwarn com.jogamp.opengl.swt.GLCanvas
+-dontwarn javafx.**
+-dontwarn com.sun.javafx.**
+-dontwarn com.jogamp.newt.javafx.NewtCanvasJFX**
+-dontwarn android.**
+
+# Optional tools and codecs referenced by the bundled libraries.
+-dontwarn org.objectweb.asm.**
+-dontwarn org.apache.commons.compress.harmony.pack200.**
+-dontwarn org.tukaani.xz.**
+-dontwarn com.github.luben.zstd.**
+-dontwarn org.brotli.dec.**
+
+# Kotlin metadata references and the QR scanner's unused image-picker paths.
+-dontwarn kotlin.Deprecated$Container
+-dontwarn kotlin.concurrent.atomics.Atomic*
+-dontwarn kotlin.reflect.jvm.internal.SuppressJdk6SignatureCheck
+-dontwarn kotlin.reflect.jvm.internal.impl.builtins.functions.AllowedToUsedOnlyInK1
+-dontwarn kotlin.reflect.jvm.internal.impl.types.model.AnnotationMarker
+-dontwarn network.chaintech.cmpimagepickncrop.imagecompress.ImageCompress_jvmKt
+-dontwarn org.bytedeco.javacv.Frame
+-dontwarn org.bytedeco.javacv.FrameGrabber
+-dontwarn org.bytedeco.javacv.Java2DFrameConverter
+
 -dontnote kotlin.coroutines.jvm.internal.**
 -dontnote kotlin.internal.**
 -dontnote kotlin.jvm.internal.**
@@ -163,4 +193,3 @@
 
 # 其他配置
 -verbose
--dontpreverify
