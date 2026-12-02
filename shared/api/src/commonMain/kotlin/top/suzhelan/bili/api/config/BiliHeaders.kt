@@ -13,7 +13,6 @@ import top.suzhelan.bili.shared.auth.config.LoginMapper
 import top.suzhelan.bili.shared.common.ext.format
 import top.suzhelan.bili.storage.Storage
 import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -42,28 +41,6 @@ val commonHeaders: MutableMap<String, String>
             result["x-bili-mid"] = LoginMapper.getMid().toString()
         }
         return@runBlocking result
-    }
-
-//TODO grpc接口的 等着完善
-val grpcHeaders: MutableMap<String, String>
-    get() {
-        val result = mutableMapOf(
-            "user-agent" to "${BiliHeaders.userAgent} grpc-java-cronet/1.36.1",
-            "x-bili-gaia-vtoken" to "",
-            "x-bili-aurora-eid" to BiliHeaders.auroraEid,
-            "x-bili-mid" to "用户uid",
-            "x-bili-aurora-zone" to "",
-            "x-bili-trace-id" to BiliHeaders.traceId,
-        )
-        //如果登录了才需要配置这个
-        if (false) {
-            result["authorization"] = "identify_v1 {access_key}"
-        }
-        result["buvid"] = BiliHeaders.buvid
-        result["bili-http-engine"] = "cronet"
-        result["te"] = "trailers"
-        result["x-bili-fawkes-req-bin"] = BiliHeaders.Bin.fawkesReqBin
-        return result
     }
 
 object BiliHeaders {
@@ -111,7 +88,6 @@ object BiliHeaders {
         return genRandomString(8)
     }
 
-    @OptIn(ExperimentalEncodingApi::class)
     fun auroraEid(uid: Long): String {
         if (uid == 0L) return ""
         // 1. 将 UID 转为字节数组
@@ -130,7 +106,6 @@ object BiliHeaders {
         return Base64.encode(result).replace("=", "")
     }
 
-    @OptIn(ExperimentalTime::class)
     private fun genTraceId(): String {
         // 1. 生成 32 位随机字符串 random_id, Charset 为 0~9, a~z.
         val randomId = genRandomString(32)
