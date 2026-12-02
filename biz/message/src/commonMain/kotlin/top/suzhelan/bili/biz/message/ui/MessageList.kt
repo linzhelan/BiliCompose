@@ -10,12 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,7 +27,6 @@ import top.suzhelan.bili.biz.message.viewmodel.MessagePager
 import top.suzhelan.bili.shared.common.ui.LoadingIndicator
 import top.suzhelan.bili.shared.common.ui.theme.TipColor
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> MessageList(
     pager: MessagePager<T>,
@@ -53,22 +52,20 @@ fun <T> MessageList(
                     val error = state.error
                     when {
                         error != null -> MessageError(error, pager::retry)
-                        state.loading == MessageLoad.More -> Box(
-                            Modifier.fillMaxWidth().padding(12.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CircularProgressIndicator()
-                        }
+                        state.next != null -> {
+                            if (state.loading == null || state.loading == MessageLoad.More) {
+                                if (state.loading == null) {
+                                    LaunchedEffect(pager, state.next) {
+                                        pager.load(MessageLoad.More)
+                                    }
+                                }
 
-                        state.next != null -> Box(
-                            Modifier.fillMaxWidth(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            TextButton(
-                                enabled = state.loading == null,
-                                onClick = { pager.load(MessageLoad.More) },
-                            ) {
-                                Text(if (reverseLayout) "查看更早的消息" else "加载更多")
+                                Box(
+                                    Modifier.fillMaxWidth().padding(12.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    CircularProgressIndicator()
+                                }
                             }
                         }
 
