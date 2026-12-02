@@ -22,6 +22,13 @@ sealed class SharedScreen(val path: String) : BiliScreenProvider {
     data object Login : SharedScreen("/login")
 
     @Serializable
+    data class PrivateMessage(
+        @SerialName("talker_id") val talkerId: Long,
+        @SerialName("session_type") val sessionType: Int,
+        @SerialName("title") val title: String,
+    ) : SharedScreen("/message/private")
+
+    @Serializable
     data class FollowList(@SerialName("mid") val mid: Long? = null) : SharedScreen("/followList")
 
     @Serializable

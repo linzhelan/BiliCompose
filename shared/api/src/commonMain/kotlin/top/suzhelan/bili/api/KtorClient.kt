@@ -59,7 +59,8 @@ val HttpJsonDecoder = Json {
 fun getKtorClient(
     baseUrl: String, appKeyType: AppKeyType = AppKeyType.APP_COMMON,
     withCookie: Boolean = false,
-    withWbi: Boolean = false
+    withWbi: Boolean = false,
+    logRequests: Boolean = true,
 ): HttpClient {
     val ktorClient = HttpClient {
         //安装默认请求插件
@@ -80,7 +81,7 @@ fun getKtorClient(
         }
         //安装日志插件
         install(Logging) {
-            level = LogLevel.ALL
+            level = if (logRequests) LogLevel.ALL else LogLevel.NONE
             logger = object : Logger {
                 override fun log(message: String) {
                     LogUtils.d("KtorClient", message)

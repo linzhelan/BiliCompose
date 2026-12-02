@@ -47,5 +47,6 @@ include(
     ":biz:recvids",
     ":biz:comment",
     ":biz:search",
+    ":biz:message",
 )
 include(":app:android", ":app:desktop")

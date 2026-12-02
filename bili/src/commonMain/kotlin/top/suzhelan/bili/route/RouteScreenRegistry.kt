@@ -14,6 +14,7 @@ import top.suzhelan.bili.biz.home.HomeScreen
 import top.suzhelan.bili.biz.login.ui.LoginScreen
 import top.suzhelan.bili.biz.login.ui.ScanQRCodeScreen
 import top.suzhelan.bili.biz.login.ui.WebViewScreen
+import top.suzhelan.bili.biz.message.ui.PrivateMessageScreen
 import top.suzhelan.bili.biz.search.ui.SEARCH_EDIT_KEY
 import top.suzhelan.bili.biz.search.ui.SearchInputScreen
 import top.suzhelan.bili.biz.search.ui.SearchResultsScreen
@@ -58,6 +59,9 @@ fun NavGraphBuilder.routingScreenRegistration() {
     }
     composable<SharedScreen.Login> {
         LoginScreen()
+    }
+    composable<SharedScreen.PrivateMessage> { entry ->
+        PrivateMessageScreen(entry.toRoute<SharedScreen.PrivateMessage>())
     }
     composable<SharedScreen.FollowList> { entry ->
         FollowListScreen(mid = entry.toRoute<SharedScreen.FollowList>().mid)
