@@ -91,7 +91,7 @@ object AppMessageApi {
         LogUtils.d(LOG_TAG, "GetSessions 分页请求 append=${end != null}")
         val response: AppSessions = call(
             "GetSessions",
-            SessionsRequest(end ?: 0L, size = 20, type = 4, sortRule = 2),
+            SessionsRequest(end ?: 0L, size = 20, type = SESSION_TYPE_UNFOLD, sortRule = 2),
             service = IM_GATEWAY_SERVICE,
         )
         val nextEnd = response.nextEndBefore(end)
@@ -201,6 +201,7 @@ object AppMessageApi {
     private const val LOG_TAG = "AppMessageApi"
     private const val IM_SERVICE = "bilibili.im.interface.v1.ImInterface"
     private const val IM_GATEWAY_SERVICE = "bilibili.im.gateway.interface.v1.ImGatewayApi"
+    private const val SESSION_TYPE_UNFOLD = 1
 }
 
 @Serializable

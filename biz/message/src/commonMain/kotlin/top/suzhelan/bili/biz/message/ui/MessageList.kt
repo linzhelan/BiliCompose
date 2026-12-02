@@ -19,11 +19,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import top.suzhelan.bili.biz.message.viewmodel.MessageLoad
 import top.suzhelan.bili.biz.message.viewmodel.MessagePager
 import top.suzhelan.bili.shared.common.ui.LoadingIndicator
+import top.suzhelan.bili.shared.common.ui.theme.TipColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +71,14 @@ fun <T> MessageList(
                                 Text(if (reverseLayout) "查看更早的消息" else "加载更多")
                             }
                         }
+
+                        else -> Text(
+                            text = "没有更多消息了",
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                            color = TipColor,
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
             }
