@@ -71,7 +71,7 @@ object BiliHeaders {
         "Mozilla/5.0 BiliDroid/8.43.0 (bbcallen@gmail.com) os/android model/oppo mobi_app/android_hd build/2001100 channel/yingyongbao innerVer/2001100 osVer/14 network/2"
     val buvid: String by lazy { generateBuvid() }
     val traceId: String by lazy { genTraceId() }
-    val auroraEid: String by lazy { genAuroraEid(0L) }
+    val auroraEid: String by lazy { auroraEid(0L) }
     val deviceId: String by lazy { genDeviceId() }
     val statistics: String by lazy { """{"appId":1,"platform":3,"version":"8.41.0","abtest":""}""" }
     val sessionId: String by lazy { genSessionId() }
@@ -84,7 +84,7 @@ object BiliHeaders {
         @OptIn(ExperimentalSerializationApi::class)
         private fun genFawkesReqBin(): String {
             val fawkesReq = FawkesReq(
-                appkey = "1d8b6e7d45233436", env = "prod", sessionId = "随机八位字符串"
+                appkey = "1d8b6e7d45233436", env = "prod", sessionId = sessionId
             )
             val byteArray = ProtoBuf.encodeToByteArray(FawkesReq.serializer(), fawkesReq)
             val base64 = byteArray.encodeBase64()
@@ -112,7 +112,7 @@ object BiliHeaders {
     }
 
     @OptIn(ExperimentalEncodingApi::class)
-    private fun genAuroraEid(uid: Long): String {
+    fun auroraEid(uid: Long): String {
         if (uid == 0L) return ""
         // 1. 将 UID 转为字节数组
         val uidStr = uid.toString()

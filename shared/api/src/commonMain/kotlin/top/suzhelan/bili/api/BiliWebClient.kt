@@ -50,6 +50,7 @@ object BiliWebClient {
         url: String,
         params: Map<String, String> = emptyMap(),
         signed: Boolean = false,
+        referer: String? = null,
     ): JsonObject {
         val host = URLBuilder(url).host
         require(host == "bilibili.com" || host.endsWith(".bilibili.com"))
@@ -59,6 +60,7 @@ object BiliWebClient {
         }
         val response = client.get(if (query.isEmpty()) url else "$url?$query") {
             header(HttpHeaders.Cookie, cookies())
+            referer?.let { header(HttpHeaders.Referrer, it) }
         }
         if (response.status.value == 412) throw rejection()
         if (response.status.value !in 200..299) {

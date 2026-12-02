@@ -13,6 +13,7 @@ kotlin {
             implementation(projects.biz.comment)
             implementation(projects.biz.user)
             implementation(projects.biz.login)
+            implementation(projects.biz.message)
             implementation(projects.biz.biliplayer)
             implementation(projects.biz.recvids)
             implementation(projects.biz.search)
