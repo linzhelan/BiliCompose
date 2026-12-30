@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = BuildVersionConfig.APPLICATION_ID
-    compileSdk = BuildVersionConfig.COMPILE_SDK
+    compileSdk(BuildVersionConfig.COMPILE_SDK)
     defaultConfig {
         applicationId = BuildVersionConfig.APPLICATION_ID
         minSdk = BuildVersionConfig.MIN_SDK
