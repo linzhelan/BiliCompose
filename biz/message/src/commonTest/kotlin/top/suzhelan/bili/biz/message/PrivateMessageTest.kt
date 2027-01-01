@@ -75,7 +75,7 @@ class PrivateMessageTest {
         val controller = PrivateConversationController(backgroundScope, conversation, 7, fake) { true }
         controller.resume()
         runCurrent()
-        assertEquals(listOf(null), fake.historyCursors)
+        assertEquals(listOf<String?>(null), fake.historyCursors)
         assertEquals(listOf("20"), fake.acks)
         assertEquals(listOf("seq:20", "seq:18"), controller.messages.state.value.items.map { it.id })
         controller.setLatestVisible(false)
