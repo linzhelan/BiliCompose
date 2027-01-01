@@ -21,7 +21,6 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
@@ -106,7 +105,6 @@ private fun UserProfile() {
 
 @Composable
 private fun ColumnScope.ToolBar() {
-    val navigation = LocalNavigation.currentOrThrow
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         //end
@@ -127,14 +125,6 @@ private fun ColumnScope.ToolBar() {
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.Logout,
                 contentDescription = "Logout",
-            )
-        }
-        IconButton(onClick = {
-            navigation.push(SharedScreen.ScanQRCode)
-        }) {
-            Icon(
-                imageVector = Icons.Outlined.QrCodeScanner,
-                contentDescription = "ScanQRCode",
             )
         }
     }

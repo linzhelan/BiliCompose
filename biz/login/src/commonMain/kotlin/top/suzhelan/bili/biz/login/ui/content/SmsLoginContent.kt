@@ -32,9 +32,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -69,20 +71,19 @@ import org.jetbrains.compose.resources.stringResource
 import top.suzhelan.bili.api.BiliResponse
 import top.suzhelan.bili.biz.login.model.Country
 import top.suzhelan.bili.biz.login.model.CountryList
-import top.suzhelan.bili.biz.login.model.VerifyResult
+import top.suzhelan.bili.biz.login.model.SmsRecipient
+import top.suzhelan.bili.biz.login.model.SmsVerificationAttempt
+import top.suzhelan.bili.biz.login.model.SmsVerificationOutcome
 import top.suzhelan.bili.biz.login.ui.dialog.BehavioralValidationDialog
 import top.suzhelan.bili.biz.login.viewmodel.GeeTestViewModel
 import top.suzhelan.bili.biz.login.viewmodel.SmsLoginViewModel
 import top.suzhelan.bili.shared.common.ui.theme.ColorPrimary
 import top.suzhelan.bili.shared.navigation.LocalNavigation
 import top.suzhelan.bili.shared.navigation.currentOrThrow
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 /**
  * 手机号验证码登录
  */
-@OptIn(ExperimentalTime::class)
 @Composable
 fun SmsLoginContent(
     smsLoginViewModel: SmsLoginViewModel = viewModel { SmsLoginViewModel()},
@@ -109,7 +110,7 @@ fun SmsLoginContent(
     //国家列表包含区号
     val countryList by smsLoginViewModel.countryList.collectAsStateWithLifecycle()
     //请求申请极验的结果
-    val geetest by geeTestViewModel.captcha.collectAsStateWithLifecycle()
+    val captchaRequest by geeTestViewModel.captcha.collectAsStateWithLifecycle()
     //获取国家区号
     LaunchedEffect(Unit) {
         smsLoginViewModel.getCountryCode()
@@ -118,20 +119,14 @@ fun SmsLoginContent(
     var areaCode by remember {
         mutableStateOf(Country("中国", "86", 1))
     }
-    //展示人机验证的dialog
-    var showVerificationDialog by remember {
-        mutableStateOf(false)
-    }
-    //人机验证结果
-    var geetestVerificationResult by remember {
-        mutableStateOf(VerifyResult(null, "await", Clock.System.now().epochSeconds))
-    }
-    //验证码发送倒计时 60 ... 0
+    // 验证只与本次申请及点击时的手机号关联，取消或离开页面后丢弃回调。
+    var activeAttempt by remember { mutableStateOf<SmsVerificationAttempt?>(null) }
     val countdown by smsLoginViewModel.sendCountdown.collectAsStateWithLifecycle()
-    //发送验证码结果
+    val isSending by smsLoginViewModel.isSending.collectAsStateWithLifecycle()
+    val sentRecipient by smsLoginViewModel.sentRecipient.collectAsStateWithLifecycle()
     val sendSmsResult by smsLoginViewModel.sendSmsResult.collectAsStateWithLifecycle()
     val captchaKey = (sendSmsResult as? BiliResponse.Success)?.data?.captchaKey
-        ?.takeIf { it.isNotBlank() }
+        ?.takeIf { it.isNotBlank() && sentRecipient == SmsRecipient(areaCode.countryId, inputPhoneNumber) }
 
     val verifyPhoneNumber by remember {
         derivedStateOf {
@@ -159,47 +154,24 @@ fun SmsLoginContent(
     )
     LaunchedEffect(sendSmsResult) {
         val response = sendSmsResult
+        when (response) {
+            is BiliResponse.Error -> showToast(
+                "code:${response.code} " + (sendSmsErrorMessages[response.code] ?: response.msg)
+            )
+            is BiliResponse.Success -> showToast(verifySuccess)
+            else -> Unit
+        }
+    }
+    LaunchedEffect(captchaRequest) {
+        val attempt = activeAttempt ?: return@LaunchedEffect
+        if (captchaRequest.attempt !== attempt) return@LaunchedEffect
+        val response = captchaRequest.response
         if (response is BiliResponse.Error) {
-            if (response.code == 0) return@LaunchedEffect
+            geeTestViewModel.cancelCaptcha(attempt)
+            activeAttempt = null
             showToast(
                 "code:${response.code} " + (sendSmsErrorMessages[response.code] ?: response.msg)
             )
-        }
-    }
-    LaunchedEffect(geetest) {
-        val response = geetest
-        if (response is BiliResponse.Error) {
-            if (response.code == 0) return@LaunchedEffect
-            showVerificationDialog = false
-            showToast(
-                "code:${response.code} " + (sendSmsErrorMessages[response.code] ?: response.msg)
-            )
-        }
-    }
-    //订阅人机验证结果
-    LaunchedEffect(geetestVerificationResult) {
-        val verification = geetestVerificationResult
-        when (verification.eventType) {
-            "success" -> {
-                val geetestResult = verification.data ?: return@LaunchedEffect
-                val captcha = (geetest as? BiliResponse.Success)?.data ?: return@LaunchedEffect
-                showVerificationDialog = false
-                smsLoginViewModel.sendSms(
-                    areaCode.countryId,
-                    inputPhoneNumber,
-                    captcha.token,
-                    geetestResult.geetestChallenge,
-                    geetestResult.geetestValidate,
-                    geetestResult.geetestSeccode
-                )
-                showToast(verifySuccess)
-            }
-
-            "error" -> {
-                showToast(verifyError)
-                showVerificationDialog = false
-            }
-
         }
     }
 
@@ -222,16 +194,48 @@ fun SmsLoginContent(
             }
         }
     }
-    BehavioralValidationDialog(
-        geetest = geetest,
-        visible = showVerificationDialog,
-        verifyCallback = { verifyResults ->
-            geetestVerificationResult = verifyResults
-        },
-        onDismiss = {
-            showVerificationDialog = false
+    val attempt = activeAttempt
+    if (attempt != null) {
+        key(attempt) {
+            DisposableEffect(attempt) {
+                onDispose {
+                    geeTestViewModel.cancelCaptcha(attempt)
+                }
+            }
+            BehavioralValidationDialog(
+                geetest = if (captchaRequest.attempt === attempt)
+                    captchaRequest.response else BiliResponse.Loading,
+                visible = true,
+                verifyCallback = { result ->
+                    if (activeAttempt === attempt) {
+                        when (val outcome = attempt.accept(geeTestViewModel.captchaFor(attempt), result)) {
+                            is SmsVerificationOutcome.Verified -> {
+                                activeAttempt = null
+                                geeTestViewModel.cancelCaptcha(attempt)
+                                smsLoginViewModel.sendSms(outcome.request)
+                            }
+                            SmsVerificationOutcome.Failed -> {
+                                activeAttempt = null
+                                geeTestViewModel.cancelCaptcha(attempt)
+                                showToast(verifyError)
+                            }
+                            SmsVerificationOutcome.Closed -> {
+                                activeAttempt = null
+                                geeTestViewModel.cancelCaptcha(attempt)
+                            }
+                            SmsVerificationOutcome.Pending -> Unit
+                        }
+                    }
+                },
+                onDismiss = {
+                    if (activeAttempt === attempt) {
+                        activeAttempt = null
+                        geeTestViewModel.cancelCaptcha(attempt)
+                    }
+                }
+            )
         }
-    )
+    }
     Column(
         modifier = Modifier.fillMaxSize().padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -293,18 +297,19 @@ fun SmsLoginContent(
                 //点击获取验证码后进行人机验证
                 TextButton(
                     onClick = {
+                        if (activeAttempt != null || smsLoginViewModel.isSending.value ||
+                            smsLoginViewModel.sendCountdown.value != 0) return@TextButton
                         if (verifyPhoneNumber) {
-                            showVerificationDialog = true
-                            //申请人机验证
-                            geeTestViewModel.getGeeTestCaptcha(
-                                areaCode.countryId,
-                                inputPhoneNumber
+                            val newAttempt = SmsVerificationAttempt(
+                                SmsRecipient(areaCode.countryId, inputPhoneNumber)
                             )
+                            activeAttempt = newAttempt
+                            geeTestViewModel.getGeeTestCaptcha(newAttempt)
                         } else {
                             showToast(toastPhoneNumberIsNotValid)
                         }
                     },
-                    enabled = countdown == 0
+                    enabled = countdown == 0 && !isSending && activeAttempt == null
                 ) {
                     Text(text = if (countdown == 0) stringResource(Res.string.text_send_verification_code) else "${countdown}s")
                 }

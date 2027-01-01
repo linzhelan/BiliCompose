@@ -63,6 +63,10 @@
         });
         captchaObj.onSuccess(() => {
             const result = captchaObj.getValidate();
+            if (!result || !result.geetest_challenge || !result.geetest_validate || !result.geetest_seccode) {
+                notifyNative('error', null);
+                return;
+            }
             notifyNative('success', result);
         });
         captchaObj.onError(() => notifyNative('error', null));
@@ -71,15 +75,20 @@
 
     // 暴露给原生调用的启动方法
     function startVerify(gt, challenge) {
-        initGeetest({
-            gt: gt,
-            challenge: challenge,
-            offline: false,
-            new_captcha: true,
-            product: "popup", // 产品形式，包括：float，popup
-            width: "100%",
-            https: true
-        }, handler);
+        try {
+            initGeetest({
+                gt: gt,
+                challenge: challenge,
+                offline: false,
+                new_captcha: true,
+                product: "popup", // 产品形式，包括：float，popup
+                width: "100%",
+                https: true
+            }, handler);
+        } catch (error) {
+            notifyNative('error', null);
+            return null;
+        }
         //返回给原生端 json格式的调用结果
         return JSON.stringify({
             eventType: "init",

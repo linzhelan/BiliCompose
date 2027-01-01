@@ -3,10 +3,15 @@ package top.suzhelan.bili.api
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
+import io.ktor.http.Parameters
 import io.ktor.http.URLBuilder
 import io.ktor.http.encodeURLParameter
 import kotlinx.coroutines.sync.Mutex
@@ -62,6 +67,43 @@ object BiliWebClient {
             header(HttpHeaders.Cookie, cookies())
             referer?.let { header(HttpHeaders.Referrer, it) }
         }
+        return checkedResponse(response, signed)
+    }
+
+    /** 登录用户发起的表单写操作。仅在调用者仍是当前登录账号时发送，不自动重试。 */
+    suspend fun postAuthenticatedForm(
+        url: String,
+        expectedMid: Long,
+        query: Map<String, String>,
+        form: Map<String, String>,
+        referer: String,
+    ): JsonObject {
+        val target = URLBuilder(url)
+        require(target.protocol.name == "https" && (target.host == "bilibili.com" || target.host.endsWith(".bilibili.com")))
+        require(LoginMapper.isLogin() && LoginMapper.getMid() == expectedMid) { "登录状态已变化，请重新打开页面" }
+        ensureGuestCookies()
+        val signedQuery = signingKeys().enc(query)
+        // 签名及建立游客 Cookie 都可能挂起，写操作前再次验证账号，并从同一份 Cookie 取 CSRF。
+        require(LoginMapper.isLogin() && LoginMapper.getMid() == expectedMid) { "登录状态已变化，请重新打开页面" }
+        val cookie = cookies()
+        val loginCookies = cookie.split(';').mapNotNull {
+            val pair = it.trim().split('=', limit = 2)
+            if (pair.size == 2) pair[0] to pair[1] else null
+        }.toMap()
+        val csrf = loginCookies["bili_jct"]
+        require(!loginCookies["SESSDATA"].isNullOrBlank() && !csrf.isNullOrBlank()) { "当前登录缺少 Web 凭据，请重新登录" }
+        val response = client.post("$url?$signedQuery") {
+            header(HttpHeaders.Cookie, cookie)
+            header(HttpHeaders.Referrer, referer)
+            header(HttpHeaders.Origin, "https://message.bilibili.com")
+            setBody(FormDataContent(Parameters.build {
+                (form + mapOf("csrf" to csrf, "csrf_token" to csrf)).forEach { (name, value) -> append(name, value) }
+            }))
+        }
+        return checkedResponse(response, signed = true)
+    }
+
+    private suspend fun checkedResponse(response: HttpResponse, signed: Boolean): JsonObject {
         if (response.status.value == 412) throw rejection()
         if (response.status.value !in 200..299) {
             throw ApiException(
