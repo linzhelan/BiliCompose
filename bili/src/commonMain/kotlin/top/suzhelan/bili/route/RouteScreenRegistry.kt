@@ -12,7 +12,6 @@ import top.suzhelan.bili.biz.biliplayer.ui.NewVerticaScreen
 import top.suzhelan.bili.biz.biliplayer.ui.VideoPlayerScreen
 import top.suzhelan.bili.biz.home.HomeScreen
 import top.suzhelan.bili.biz.login.ui.LoginScreen
-import top.suzhelan.bili.biz.login.ui.ScanQRCodeScreen
 import top.suzhelan.bili.biz.login.ui.WebViewScreen
 import top.suzhelan.bili.biz.message.ui.PrivateMessageScreen
 import top.suzhelan.bili.biz.search.ui.SEARCH_EDIT_KEY
@@ -105,9 +104,6 @@ fun NavGraphBuilder.routingScreenRegistration() {
                 cid = param.cid
             )
         )
-    }
-    composable<SharedScreen.ScanQRCode> {
-        ScanQRCodeScreen()
     }
     composable<SharedScreen.WebView> { backStackEntry ->
         val param = backStackEntry.toRoute<SharedScreen.WebView>()

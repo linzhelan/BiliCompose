@@ -19,7 +19,7 @@ data class Country(
 @Serializable
 data class SendSmsLoginCodeResult(
     @SerialName("captcha_key")
-    val captchaKey: String,
+    val captchaKey: String = "",
     @SerialName("recaptcha_url")
-    val recaptchaUrl: String
+    val recaptchaUrl: String = ""
 )

@@ -2,20 +2,19 @@ package top.suzhelan.bili.biz.login.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import top.suzhelan.bili.api.BiliResponse
 import top.suzhelan.bili.api.ext.apiCall
 import top.suzhelan.bili.biz.login.api.SmsLoginApi
 import top.suzhelan.bili.biz.login.model.CountryList
 import top.suzhelan.bili.biz.login.model.SendSmsLoginCodeResult
+import top.suzhelan.bili.biz.login.model.SmsRecipient
+import top.suzhelan.bili.biz.login.model.VerifiedSmsRequest
 import top.suzhelan.bili.shared.auth.config.LoginMapper
 import top.suzhelan.bili.shared.auth.entity.LoginResult
-import top.suzhelan.bili.shared.common.logger.LogUtils
 
 
 class SmsLoginViewModel : ViewModel() {
@@ -32,41 +31,50 @@ class SmsLoginViewModel : ViewModel() {
         MutableStateFlow<BiliResponse<SendSmsLoginCodeResult>>(BiliResponse.Loading)
     val sendSmsResult = _sendSmsResult.asStateFlow()
 
-    fun sendSms(
-        cid: String, // 国际冠字码
-        tel: String, // 手机号码
-        recaptchaToken: String, // 登录 API token
-        geeChallenge: String, // 极验 challenge
-        geeValidate: String, // 极验 result
-        geeSeccode: String, // 极验 result +'|jordan'
-    ) = viewModelScope.launch {
-        //进行发送验证码
-        _sendSmsResult.value = BiliResponse.Loading
-        val response = apiCall {
-            val result = smsLoginApi.sendSms(
-                cid,
-                tel,
-                recaptchaToken,
-                geeChallenge,
-                geeValidate,
-                geeSeccode
-            )
-            if (result.code == 0) result else BiliResponse.Error(result.code, result.message)
-        }
-        _sendSmsResult.value = response
-        if (response is BiliResponse.Success) {
-            //发送成功后，进行倒计时
-            startCountdown()
-        }
-    }
+    private val _isSending = MutableStateFlow(false)
+    internal val isSending = _isSending.asStateFlow()
+    private val _sentRecipient = MutableStateFlow<SmsRecipient?>(null)
+    internal val sentRecipient = _sentRecipient.asStateFlow()
 
     private val _sendCountdown = MutableStateFlow(0)
     val sendCountdown = _sendCountdown.asStateFlow()
-    private suspend fun startCountdown() = withContext(Dispatchers.Default) {
-        //进行简单的倒计时
-        for (i in 60 downTo 0) {
-            _sendCountdown.value = i
-            delay(1000)
+
+    internal fun sendSms(request: VerifiedSmsRequest) {
+        if (_isSending.value || _sendCountdown.value != 0) return
+        _isSending.value = true
+        _sentRecipient.value = null
+        _sendSmsResult.value = BiliResponse.Loading
+        viewModelScope.launch {
+            try {
+                val response = apiCall {
+                    val result = smsLoginApi.sendSms(
+                        request.recipient.cid,
+                        request.recipient.tel,
+                        request.token,
+                        request.proof.geetestChallenge,
+                        request.proof.geetestValidate,
+                        request.proof.geetestSeccode
+                    )
+                    if (result.code != 0) BiliResponse.Error(result.code, result.message)
+                    else if (result.data.captchaKey.isBlank()) {
+                        // 服务端未确认发送成功，用户需重新完成验证，不自动重试短信接口。
+                        BiliResponse.Error(2406, "验证未完成")
+                    } else result
+                }
+                if (response is BiliResponse.Success) {
+                    _sentRecipient.value = request.recipient
+                    _sendCountdown.value = 60
+                }
+                _sendSmsResult.value = response
+            } finally {
+                _isSending.value = false
+            }
+            if (_sendCountdown.value > 0) {
+                for (i in 59 downTo 0) {
+                    delay(1000)
+                    _sendCountdown.value = i
+                }
+            }
         }
     }
 
@@ -83,7 +91,10 @@ class SmsLoginViewModel : ViewModel() {
         captchaKey: String,
     ) = viewModelScope.launch {
         try {
-            LogUtils.d("登录参数 cid $cid, tel $tel, code $code, captchaKey $captchaKey")
+            if (_sentRecipient.value != SmsRecipient(cid, tel) ||
+                (_sendSmsResult.value as? BiliResponse.Success)?.data?.captchaKey != captchaKey) {
+                return@launch
+            }
             val loginResultRes = smsLoginApi.smsLogin(
                 cid,
                 tel,
@@ -98,7 +109,6 @@ class SmsLoginViewModel : ViewModel() {
                     loginResultRes.message
                 )
             }
-            LogUtils.d("登录结果 ${_loginResult.value}")
             //保存登录凭证
             if (_loginResult.value is BiliResponse.Success) {
                 LoginMapper.clear()

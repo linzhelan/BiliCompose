@@ -79,8 +79,11 @@ fun SystemNotice.toMessage(): InboxMessage {
 }
 
 fun ChatRecord.toMessage(): PrivateMessage {
+    // msg_key 是消息唯一 ID，发送回执与历史消息使用同一条列表键，避免重复。
+    val id = messageKey?.content?.takeIf { it.toULongOrNull()?.let { value -> value > 0uL } == true }
+        ?.let { "key:$it" } ?: "seq:${sequence.content}"
     if (type == 5 || status == 1 || status == 2) {
-        return PrivateMessage(sequence.content, senderId, timestamp, "消息已撤回")
+        return PrivateMessage(id, senderId, timestamp, "消息已撤回")
     }
     val payload = try {
         HttpJsonDecoder.decodeFromString<ChatContent>(content)
@@ -121,7 +124,7 @@ fun ChatRecord.toMessage(): PrivateMessage {
         type in listOf(7, 13, 14) -> messageTarget(payload.jumpUrl.ifBlank { payload.url })
         else -> null
     }
-    return PrivateMessage(sequence.content, senderId, timestamp, text, image.imageUrl(), target)
+    return PrivateMessage(id, senderId, timestamp, text, image.imageUrl(), target)
 }
 
 private fun Long.displayTime() = if (this > 0) TimeUtils.formatTimeAgo(this) else ""

@@ -1,10 +1,10 @@
 package top.suzhelan.bili.biz.login.api
 
-import io.ktor.client.call.body
 import io.ktor.client.request.get
 import top.suzhelan.bili.api.AppConfig
 import top.suzhelan.bili.api.AppKeyType
 import top.suzhelan.bili.api.BiliResponse
+import top.suzhelan.bili.api.bodyBiliSuccess
 import top.suzhelan.bili.api.getKtorClient
 import top.suzhelan.bili.biz.login.model.Captcha
 
@@ -17,7 +17,7 @@ class GeeTestApi {
      * 进行人机验证
      */
     suspend fun captcha(): BiliResponse.Success<Captcha> {
-        return ktorClient.get("x/passport-login/captcha?source=main_web").body()
+        return ktorClient.get("x/passport-login/captcha?source=main_web").bodyBiliSuccess()
     }
 
 

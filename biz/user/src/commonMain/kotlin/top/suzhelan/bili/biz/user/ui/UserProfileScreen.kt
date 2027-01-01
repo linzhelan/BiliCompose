@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -54,6 +55,7 @@ import top.suzhelan.bili.biz.user.ui.profile.FavouritePreviewCard
 import top.suzhelan.bili.biz.user.ui.profile.ProfileVideoPreView
 import top.suzhelan.bili.biz.user.ui.profile.VideoPreViewCard
 import top.suzhelan.bili.biz.user.viewmodel.UserProfileViewModel
+import top.suzhelan.bili.shared.auth.config.LoginMapper
 import top.suzhelan.bili.shared.common.ui.LoadingIndicator
 import top.suzhelan.bili.shared.common.ui.icons.LevelIcons
 import top.suzhelan.bili.shared.common.ui.theme.ColorPrimary
@@ -261,6 +263,9 @@ private fun ColumnScope.NicknameUI(userSpace: UserSpace) = Row(
  */
 @Composable
 private fun ColumnScope.CardHeader(userSpace: UserSpace) {
+    val navigation = LocalNavigation.currentOrThrow
+    val loggedIn by LoginMapper.isLoginState
+    val talkerId = userSpace.card.mid.toLongOrNull()
     //统计信息 粉丝 关注 获赞
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -331,6 +336,12 @@ private fun ColumnScope.CardHeader(userSpace: UserSpace) {
                 color = TipColor
             )
         }
+    }
+    if (talkerId != null && talkerId > 0 && (!loggedIn || LoginMapper.getMid() != talkerId)) {
+        OutlinedButton(
+            modifier = Modifier.align(Alignment.End).padding(top = 8.dp),
+            onClick = { navigation.push(SharedScreen.PrivateMessage(talkerId, 1, userSpace.card.name)) },
+        ) { Text("私信") }
     }
 }
 

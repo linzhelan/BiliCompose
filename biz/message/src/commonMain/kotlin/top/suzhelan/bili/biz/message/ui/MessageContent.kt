@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -89,7 +90,9 @@ fun MessageContent(viewModel: MessageViewModel) {
                             onClick = { tab = item },
                             text = {
                                 val count = unread[item] ?: 0
-                                BadgedBox(badge = { if (count > 0) Badge() }) {
+                                BadgedBox(badge = {
+                                    if (count > 0) Badge { Text(if (count > 99) "99+" else count.toString()) }
+                                }) {
                                     Text(item.title, maxLines = 1)
                                 }
                             },
@@ -152,6 +155,7 @@ private fun InboxRow(message: InboxMessage, tab: MessageTab, onClick: (() -> Uni
                     message.title,
                     modifier = Modifier.weight(1f),
                     style = typography.titleSmall,
+                    fontWeight = if (message.unread > 0) FontWeight.Bold else null,
                     maxLines = if (tab == MessageTab.System) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )

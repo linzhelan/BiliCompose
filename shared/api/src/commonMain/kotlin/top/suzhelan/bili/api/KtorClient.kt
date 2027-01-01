@@ -34,7 +34,7 @@ val HttpJsonDecoder = Json {
     //是否使用默认值 默认false
     encodeDefaults = true
     //是否格式化json
-    prettyPrint = true
+    prettyPrint = false
     //宽容解析模式 可以解析不规范的json格式
     isLenient = false
 }

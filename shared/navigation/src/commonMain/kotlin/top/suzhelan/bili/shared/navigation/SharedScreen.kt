@@ -63,9 +63,6 @@ sealed class SharedScreen(val path: String) : BiliScreenProvider {
     data class ShortVideo(val aid: Long, val videoJson: String = "") : SharedScreen("/shorts")
 
     @Serializable
-    data object ScanQRCode : SharedScreen("/scanQRCode")
-
-    @Serializable
     data class WebView(val url: String) : SharedScreen("/webView")
 
     @Serializable

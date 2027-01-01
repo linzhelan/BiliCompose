@@ -5,6 +5,10 @@ plugins {
 
 kotlin {
     sourceSets {
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:${libs.versions.kotlinx.coroutines.get()}")
+        }
         commonMain.dependencies {
             implementation(libs.coil.compose)
             implementation(libs.lifecycle.runtime.compose)

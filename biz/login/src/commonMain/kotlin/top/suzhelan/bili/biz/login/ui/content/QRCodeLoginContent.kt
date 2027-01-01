@@ -1,7 +1,7 @@
 package top.suzhelan.bili.biz.login.ui.content
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,31 +17,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import qrgenerator.qrkitpainter.PatternType
-import qrgenerator.qrkitpainter.QrBallType
-import qrgenerator.qrkitpainter.QrFrameType
-import qrgenerator.qrkitpainter.QrKitBrush
-import qrgenerator.qrkitpainter.QrKitColors
-import qrgenerator.qrkitpainter.QrKitShapes
-import qrgenerator.qrkitpainter.QrPixelType
-import qrgenerator.qrkitpainter.customBrush
-import qrgenerator.qrkitpainter.getSelectedFrameShape
-import qrgenerator.qrkitpainter.getSelectedPattern
-import qrgenerator.qrkitpainter.getSelectedPixel
-import qrgenerator.qrkitpainter.getSelectedQrBall
-import qrgenerator.qrkitpainter.rememberQrKitPainter
+import io.github.alexzhirkevich.qrose.rememberQrCodePainter
+import io.github.alexzhirkevich.qrose.options.QrOptions
 import top.suzhelan.bili.api.BiliResponse
 import top.suzhelan.bili.biz.login.model.TvQRCode
 import top.suzhelan.bili.biz.login.viewmodel.QRCodeLoginViewModel
 import top.suzhelan.bili.shared.auth.config.LoginMapper
 import top.suzhelan.bili.shared.common.ui.LoadingIndicator
 import top.suzhelan.bili.shared.common.ui.dialog.MessageDialog
-import top.suzhelan.bili.shared.common.ui.theme.ColorPrimary
 import top.suzhelan.bili.shared.navigation.LocalNavigation
 import top.suzhelan.bili.shared.navigation.currentOrThrow
 
@@ -132,35 +119,11 @@ private fun LoginSuccessDialog() {
 
 @Composable
 private fun QRCodeImage(url: String) {
-    val qrcodeColor = ColorPrimary
-//    val centerLogo = painterResource(Res.drawable)
-    val painter = rememberQrKitPainter(url) {
-        shapes = QrKitShapes(
-            //方块内心
-            ballShape = getSelectedQrBall(QrBallType.RoundCornersQrBall(0.2f)),
-            //像素点
-            darkPixelShape = getSelectedPixel(QrPixelType.RoundCornerPixel()),
-            //方块边框
-            frameShape = getSelectedFrameShape(QrFrameType.RoundCornersFrame(0.2f)),
-            //整个二维码的形状
-            codeShape = getSelectedPattern(PatternType.SquarePattern),
-        )
-        colors = QrKitColors(
-            darkBrush = QrKitBrush.customBrush {
-                Brush.linearGradient(
-                    0f to qrcodeColor,
-                    1f to qrcodeColor,
-                    end = Offset(it, it)
-                )
-            }
-        )
-//        logo = QrKitLogo(centerLogo)
-    }
+    // 用纯本地生成的标准黑白二维码，在深色主题下也能可靠扫码。
+    // 白色边距至少为 4 个二维码模块，不使用随主题变化的背景色。
     Image(
-        painter = painter,
+        painter = rememberQrCodePainter(data = url, options = QrOptions()),
         contentDescription = "二维码",
-        modifier = Modifier.size(150.dp).clickable {
-
-        }
+        modifier = Modifier.size(220.dp).background(Color.White).padding(32.dp),
     )
 }

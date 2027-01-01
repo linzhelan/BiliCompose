@@ -11,6 +11,7 @@ import io.ktor.http.parameters
 import top.suzhelan.bili.api.AppConfig
 import top.suzhelan.bili.api.AppKeyType
 import top.suzhelan.bili.api.BiliResponse
+import top.suzhelan.bili.api.bodyBiliSuccess
 import top.suzhelan.bili.api.getKtorClient
 import top.suzhelan.bili.api.config.BiliHeaders
 import top.suzhelan.bili.biz.login.model.CountryList
@@ -49,6 +50,11 @@ class SmsLoginApi {
         geeValidate: String, // 极验 result
         geeSeccode: String, // 极验 result +'|jordan'
     ): BiliResponse.Success<SendSmsLoginCodeResult> {
+        require(cid.isNotBlank() && tel.isNotBlank())
+        require(recaptchaToken.isNotBlank() && geeChallenge.isNotBlank() &&
+            geeValidate.isNotBlank() && geeSeccode.isNotBlank()) {
+            "SMS requires completed captcha verification"
+        }
         return ktorClient.post("/x/passport-login/sms/send") {
             contentType(ContentType.Application.FormUrlEncoded)
             val body = FormDataContent(parameters {
@@ -65,31 +71,7 @@ class SmsLoginApi {
                 append("statistics", BiliHeaders.statistics)
             })
             setBody(body)
-        }.body()
-    }
-
-    /**
-     * 进行短信的人机验证
-     * @param cid 国际冠字码
-     * @param tel 手机号码
-     */
-    suspend fun getCaptchaBySms(
-        cid: String, // 国际冠字码
-        tel: String, // 手机号码
-    ): BiliResponse.Success<SendSmsLoginCodeResult> {
-        return ktorClient.post("/x/passport-login/sms/send") {
-            contentType(ContentType.Application.FormUrlEncoded)
-            val body = FormDataContent(parameters {
-                append("cid", cid)
-                append("tel", tel)
-                append("login_session_id", loginSessionId)
-                append("channel", "bili")
-                append("buvid", BiliHeaders.buvid)
-                append("local_id", BiliHeaders.buvid)
-                append("statistics", BiliHeaders.statistics)
-            })
-            setBody(body)
-        }.body()
+        }.bodyBiliSuccess()
     }
 
     /**
