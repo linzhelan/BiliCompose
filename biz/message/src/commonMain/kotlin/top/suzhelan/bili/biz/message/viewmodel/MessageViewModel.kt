@@ -26,7 +26,9 @@ class MessageViewModel : ViewModel() {
     val pages = MessageTab.entries.associateWith { tab ->
         MessagePager(viewModelScope, InboxMessage::id) { cursor ->
             api.inbox(tab, cursor).also {
-                if (cursor.isEmpty() && tab != MessageTab.Private) refreshNotificationUnread()
+                if (cursor.isEmpty()) {
+                    if (tab == MessageTab.Private) refreshPrivateUnread() else refreshNotificationUnread()
+                }
             }
         }
     }
@@ -34,11 +36,16 @@ class MessageViewModel : ViewModel() {
     fun onResume() {
         if (!updateAccount()) return
         refreshNotificationUnread()
-        privateUnreadJob?.cancel()
+        refreshPrivateUnread()
+    }
+
+    private fun refreshPrivateUnread() {
+        if (privateUnreadJob?.isActive == true) return
         privateUnreadJob = viewModelScope.launch {
+            val current = accountId
             val result = optionalMessageRequest { AppMessageApi.privateUnread() } ?: return@launch
             ensureActive()
-            _unread.update { it + (MessageTab.Private to result.count) }
+            if (current == accountId) _unread.update { it + (MessageTab.Private to result.count) }
         }
     }
 

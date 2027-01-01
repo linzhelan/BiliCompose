@@ -39,6 +39,9 @@ data class PrivateMessage(
     val target: SharedScreen? = null,
 )
 
+/** 成功发送后用于立即展示，并通过服务端唯一消息 ID 与聊天记录去重。 */
+data class SentTextMessage(val key: String, val text: String, val timestamp: Long, val notice: String = "")
+
 @Serializable
 data class NotificationUnread(
     @SerialName("reply") val reply: Int = 0,
@@ -165,6 +168,7 @@ data class ChatRecord(
     @SerialName("msg_status") val status: Int = 0,
     @SerialName("timestamp") val timestamp: Long,
     @SerialName("content") val content: String,
+    @SerialName("msg_key") val messageKey: JsonPrimitive? = null,
 )
 
 @Serializable

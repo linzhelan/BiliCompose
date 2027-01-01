@@ -6,6 +6,13 @@ plugins {
 kotlin {
 
     sourceSets {
+        desktopMain.dependencies {
+            // KCEF 的 Download 接口接受 Ktor 客户端。用本地文件流供给解包器，不经过网络。
+            implementation("io.ktor:ktor-client-mock:${libs.versions.ktor.get()}")
+        }
+        desktopTest.dependencies {
+            implementation(kotlin("test"))
+        }
         commonMain.dependencies {
             implementation(libs.coil.network.ktor3)
             implementation(libs.coil.compose)
@@ -17,13 +24,16 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
 
             implementation(libs.compose.webview.multiplatform)
-            implementation(libs.qr.kit)
+            implementation(libs.qrose)
 
             implementation(projects.shared.auth)
             implementation(projects.shared.navigation)
             implementation(projects.shared.api)
             implementation(projects.shared.storage)
             implementation(projects.shared.common)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
         }
     }
 

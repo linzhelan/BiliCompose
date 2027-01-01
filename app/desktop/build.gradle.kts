@@ -6,13 +6,12 @@ plugins {
     kotlin("jvm")
 }
 
+apply(from = "kcef-packaging.gradle.kts")
+
 dependencies {
     implementation(compose.desktop.currentOs)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(projects.bili) {
-        // QR Kit's desktop scanner does not use the image picker's JavaCV camera backend.
-        exclude(group = "org.bytedeco", module = "javacv-platform")
-        exclude(group = "org.bytedeco", module = "opencv-platform")
         // Mediamp declares these test dependencies on its production runtime variant.
         exclude(group = "org.jetbrains.compose.ui", module = "ui-test")
         exclude(group = "org.jetbrains.compose.ui", module = "ui-test-junit4")
@@ -29,6 +28,11 @@ kotlin {
 compose.desktop {
     application {
         mainClass = "top.suzhelan.bili.MainKt"
+        // KCEF also needs these opens in the packaged launcher, not just Gradle run.
+        jvmArgs("--add-opens=java.desktop/sun.awt=ALL-UNNAMED", "--add-opens=java.desktop/java.awt.peer=ALL-UNNAMED")
+        if (System.getProperty("os.name").contains("Mac")) {
+            jvmArgs("--add-opens=java.desktop/sun.lwawt=ALL-UNNAMED", "--add-opens=java.desktop/sun.lwawt.macosx=ALL-UNNAMED")
+        }
         // Desktop libraries can target Java 25 when built by the Gradle daemon.
         javaHome = javaToolchains.launcherFor {
             languageVersion.set(JavaLanguageVersion.of(25))
@@ -66,18 +70,4 @@ compose.desktop {
         }
 
     }
-}
-afterEvaluate {
-    tasks.withType<JavaExec> {
-        jvmArgs("--add-opens", "java.desktop/sun.awt=ALL-UNNAMED")
-        jvmArgs("--add-opens", "java.desktop/java.awt.peer=ALL-UNNAMED")
-
-        if (System.getProperty("os.name").contains("Mac")) {
-            jvmArgs("--add-opens", "java.desktop/sun.lwawt=ALL-UNNAMED")
-            jvmArgs("--add-opens", "java.desktop/sun.lwawt.macosx=ALL-UNNAMED")
-        }
-    }
-}
-tasks.withType<JavaExec> {
-    systemProperty("compose.application.resources.dir", file("appResources").absolutePath)
 }

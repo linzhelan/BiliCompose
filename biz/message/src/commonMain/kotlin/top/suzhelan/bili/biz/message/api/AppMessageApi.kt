@@ -135,4 +135,3 @@ object AppMessageApi {
         return GrpcService.call(url, request)
     }
 }
-

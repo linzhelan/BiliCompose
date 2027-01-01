@@ -102,6 +102,7 @@ data class AppRecord(
     @SerialName("msg_seqno") @ProtoNumber(7) val sequence: Long = 0,
     @SerialName("timestamp") @ProtoNumber(8) val timestamp: Long = 0,
     @SerialName("msg_status") @ProtoNumber(12) val status: Int = 0,
+    @SerialName("msg_key") @ProtoNumber(11) val key: Long = 0,
 ) {
     fun toRecord() = ChatRecord(
         senderId,
@@ -109,7 +110,8 @@ data class AppRecord(
         type,
         status,
         timestamp,
-        content
+        content,
+        key.takeIf { it != 0L }?.let { JsonPrimitive(it.toULong().toString()) },
     )
 }
 

@@ -155,16 +155,12 @@
 -dontwarn com.github.luben.zstd.**
 -dontwarn org.brotli.dec.**
 
-# Kotlin metadata references and the QR scanner's unused image-picker paths.
+# Kotlin metadata references.
 -dontwarn kotlin.Deprecated$Container
 -dontwarn kotlin.concurrent.atomics.Atomic*
 -dontwarn kotlin.reflect.jvm.internal.SuppressJdk6SignatureCheck
 -dontwarn kotlin.reflect.jvm.internal.impl.builtins.functions.AllowedToUsedOnlyInK1
 -dontwarn kotlin.reflect.jvm.internal.impl.types.model.AnnotationMarker
--dontwarn network.chaintech.cmpimagepickncrop.imagecompress.ImageCompress_jvmKt
--dontwarn org.bytedeco.javacv.Frame
--dontwarn org.bytedeco.javacv.FrameGrabber
--dontwarn org.bytedeco.javacv.Java2DFrameConverter
 
 -dontnote kotlin.coroutines.jvm.internal.**
 -dontnote kotlin.internal.**

@@ -22,4 +22,5 @@
     <string name="error_code_1006">Please enter the correct SMS verification code</string>
     <string name="error_code_1007">SMS verification code has expired</string>
 
+    <string name="verify_cancel">Cancel</string>
 </resources>
